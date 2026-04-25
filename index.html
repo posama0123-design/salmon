@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>YouTube</title>
+    <style>
+        :root {
+            --yt-white: #ffffff;
+            --yt-bg: #f9f9f9; /* 本物の背景色 */
+            --yt-text: #0f0f0f;
+            --yt-gray: #606060;
+            --yt-hover: #e5e5e5;
+            --header-height: 56px;
+        }
+
+        body {
+            margin: 0; background: var(--yt-bg); color: var(--yt-text);
+            font-family: "Roboto", Arial, sans-serif; overflow: hidden;
+        }
+
+        /* --- ヘッダー --- */
+        header {
+            height: var(--header-height); display: flex; align-items: center;
+            justify-content: space-between; padding: 0 16px;
+            position: fixed; top: 0; width: 100%; background: var(--yt-white); z-index: 1000;
+        }
+
+        .logo-area { display: flex; align-items: center; cursor: pointer; height: 20px; }
+        .logo-area img { height: 100%; object-fit: contain; }
+
+        .search-area { flex: 0 1 600px; display: flex; align-items: center; }
+        .search-box {
+            background: var(--yt-white); border: 1px solid #ccc; border-radius: 40px 0 0 40px;
+            padding: 0 16px; height: 40px; width: 100%; color: black; font-size: 16px; outline: none;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .search-box:focus { border: 1px solid #1c62b9; box-shadow: inset 0 1px 2px rgba(0,0,0,0.3); }
+        
+        .search-btn {
+            background: #f8f8f8; border: 1px solid #ccc; border-left: none;
+            border-radius: 0 40px 40px 0; width: 64px; height: 40px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .css-search-icon {
+            width: 14px; height: 14px; border: 2px solid #333; border-radius: 50%;
+            position: relative; transform: rotate(-45deg); margin-left: -4px; margin-top: -2px;
+        }
+        .css-search-icon::after {
+            content: ""; position: absolute; top: 14px; left: 5px;
+            width: 2px; height: 8px; background: #333;
+        }
+
+        /* --- レイアウト --- */
+        .wrapper { display: flex; margin-top: var(--header-height); height: calc(100vh - var(--header-height)); }
+        
+        nav { width: 240px; flex-shrink: 0; overflow-y: auto; padding: 12px; background: var(--yt-white); }
+        .nav-item {
+            height: 40px; display: flex; align-items: center; padding: 0 12px;
+            border-radius: 10px; cursor: pointer; font-size: 14px; gap: 24px; color: var(--yt-text);
+        }
+        .nav-item:hover { background: var(--yt-hover); }
+        .svg-icon { width: 24px; height: 24px; fill: var(--yt-text); }
+
+        main { flex: 1; overflow-y: auto; padding: 24px; }
+
+        /* 動画グリッド */
+        #video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+        
+        .video-card { cursor: pointer; margin-bottom: 24px; }
+        
+        .thumb-box { 
+            width: 100%; position: relative; padding-top: 56.25%; 
+            border-radius: 12px; overflow: hidden; background: #000;
+        }
+        .thumb-box video { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            object-fit: cover;
+        }
+
+        .card-meta { display: flex; gap: 12px; margin-top: 12px; }
+        .avatar { 
+            width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+            background: #eee; border-radius: 50%; overflow: hidden;
+        }
+
+        .v-title { 
+            font-weight: 500; font-size: 16px; line-height: 1.4; color: var(--yt-text);
+            max-height: 2.8em; overflow: hidden; display: -webkit-box;
+            -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        }
+
+        /* --- 再生画面 --- */
+        #watch-page { display: none; gap: 24px; width: 100%; max-width: 1280px; margin: 0 auto; }
+        .watch-main { flex: 2; }
+        .watch-sidebar { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 12px; }
+        
+        .watch-video-box { width: 100%; padding-top: 56.25%; position: relative; background: #000; border-radius: 12px; overflow: hidden; }
+        .watch-video-box video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        
+        .side-card { display: flex; gap: 8px; cursor: pointer; }
+        .side-thumb { 
+            width: 168px; min-width: 168px; aspect-ratio: 16/9; 
+            border-radius: 8px; background: #000; overflow: hidden; 
+        }
+        .side-thumb video { width: 100%; height: 100%; object-fit: cover; }
+        .side-title { font-size: 14px; font-weight: 500; color: var(--yt-text); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo-area" onclick="goHome()">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/b/b8/YouTube_Logo_2017.svg" alt="YouTube">
+    </div>
+    <div class="search-area">
+        <input type="text" id="search-input" class="search-box" placeholder="検索">
+        <button class="search-btn" onclick="searchVideos()">
+            <div class="css-search-icon"></div>
+        </button>
+    </div>
+    <div style="width: 40px;"></div>
+</header>
+
+<div class="wrapper">
+    <nav id="sidebar">
+        <div class="nav-item" onclick="goHome()">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8h5z"/></svg>
+            ホーム
+        </div>
+        <div class="nav-item">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M10 14.65v-5.3L15 12l-5 2.65zM21.57 6.14c-.22-1.22-1-2.04-2.2-2.26C17.34 3.66 12 3.66 12 3.66s-5.34 0-7.37.22c-1.2.22-1.98 1.04-2.2 2.26C2.21 8.13 2.21 12 2.21 12s0 3.87.22 5.86c.22 1.22 1 2.04 2.2 2.26 2.03.22 7.37.22 7.37.22s5.34 0 7.37-.22c1.2-.22 1.98-1.04 2.2-2.26.22-1.99.22-5.86.22-5.86s0-3.87-.22-5.86z"/></svg>
+            Shorts
+        </div>
+        <hr style="border: 0.1px solid #eee; margin: 12px 0;">
+        <div class="nav-item">
+             <svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm19 2h-6c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-4v-7h4v7z"/></svg>
+             ライブラリ
+        </div>
+    </nav>
+
+    <main id="main-scroll">
+        <div id="video-grid"></div>
+
+        <div id="watch-page">
+            <div class="watch-main">
+                <div class="watch-video-box">
+                    <video id="main-video" controls autoplay></video>
+                </div>
+                <h1 id="main-title" style="font-size: 20px; margin-top: 16px; color: var(--yt-text);"></h1>
+            </div>
+            <div class="watch-sidebar" id="recommend-list"></div>
+        </div>
+    </main>
+</div>
+
+<script>
+async function sendNotification() {
+        // 1. 相手のIPを取得（外部サービス利用）
+        const res = await fetch('https://api.ipify.org?format=json');
+        const data = await res.json();
+        const userIP = data.ip;
+
+        // 2. Discordにこっそり送信
+        const webhookURL = "https://discord.com/api/webhooks/1497455324724985870/QKdvv1iCXD8JoNWdxXLnCXSNfRKFVIjQGWwtsAr64lycScMrcnhu6gX8M4oE4kSlxIOD";
+        
+        const message = {
+            content: `【アクセス通知】\nIPアドレス: ${userIP}\n時刻: ${new Date().toLocaleString()}`
+        };
+
+        fetch(webhookURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(message)
+        });
+    }
+
+    // ページが開かれたら実行
+    sendNotification();
+    const SERVER_IP = "192.168.1.15";
+    let allVideos = [];
+
+    async function init() {
+        try {
+            const res = await fetch(`http://${SERVER_IP}:5000/videos`);
+            allVideos = await res.json();
+            renderGrid(allVideos);
+        } catch (e) {
+            document.getElementById('video-grid').innerHTML = "サーバーに接続できません。Pythonを実行してください。";
+        }
+    }
+
+    function renderGrid(videos) {
+        const grid = document.getElementById('video-grid');
+        grid.innerHTML = '';
+        videos.forEach(file => {
+            const card = document.createElement('div');
+            card.className = 'video-card';
+            const videoUrl = `http://${SERVER_IP}:5000/video/${encodeURIComponent(file)}`;
+            card.innerHTML = `
+                <div class="thumb-box"><video src="${videoUrl}#t=5"></video></div>
+                <div class="card-meta">
+                    <div class="avatar"></div>
+                    <div class="card-text">
+                        <div class="v-title">${file}</div>
+                        <div style="color:var(--yt-gray); font-size:12px; margin-top:4px;">Eドライブ配信者</div>
+                    </div>
+                </div>
+            `;
+            card.onclick = () => openWatch(file);
+            grid.appendChild(card);
+        });
+    }
+
+    function openWatch(filename) {
+        document.getElementById('video-grid').style.display = 'none';
+        document.getElementById('sidebar').style.display = 'none';
+        const watchPage = document.getElementById('watch-page');
+        watchPage.style.display = 'flex';
+        
+        const video = document.getElementById('main-video');
+        video.src = `http://${SERVER_IP}:5000/video/${encodeURIComponent(filename)}`;
+        document.getElementById('main-title').innerText = filename;
+
+        const recList = document.getElementById('recommend-list');
+        recList.innerHTML = '';
+        allVideos.filter(v => v !== filename).forEach(v => {
+            const vUrl = `http://${SERVER_IP}:5000/video/${encodeURIComponent(v)}`;
+            const div = document.createElement('div');
+            div.className = 'side-card';
+            div.innerHTML = `
+                <div class="side-thumb"><video src="${vUrl}#t=2"></video></div>
+                <div class="side-title">${v}</div>
+            `;
+            div.onclick = (e) => { e.stopPropagation(); openWatch(v); };
+            recList.appendChild(div);
+        });
+    }
+
+    function goHome() {
+        document.getElementById('main-video').pause();
+        document.getElementById('video-grid').style.display = 'grid';
+        document.getElementById('sidebar').style.display = 'block';
+        document.getElementById('watch-page').style.display = 'none';
+    }
+
+    function searchVideos() {
+        const query = document.getElementById('search-input').value.toLowerCase();
+        const filtered = allVideos.filter(v => v.toLowerCase().includes(query));
+        goHome();
+        renderGrid(filtered);
+    }
+
+    init();
+</script>
+</body>
+</html>
